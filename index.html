@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiniela automática imprimible - Mundial 2026</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #111111;
+      --muted: #666666;
+      --line: #d6d6d6;
+      --soft: #f5f5f5;
+      --warn: #fff4cb;
+      --ok: #f0f8f0;
+      --ink: #000000;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.25;
+    }
+    header {
+      padding: 18px 24px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 5px;
+      font-size: 25px;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--soft);
+    }
+    button.control {
+      border: 1px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    main {
+      padding: 16px 24px 22px;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 0.7fr 1.2fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .meta label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .meta input {
+      margin-top: 3px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 7px 8px;
+      font-size: 14px;
+    }
+    .hint {
+      margin: 0 0 12px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--soft);
+      font-size: 12px;
+      color: #333;
+    }
+    .sheet {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .bracket {
+      min-width: 1500px;
+      height: 780px;
+      display: grid;
+      grid-template-columns: 1.08fr 0.95fr 0.83fr 0.72fr 1.05fr 0.72fr 0.83fr 0.95fr 1.08fr;
+      grid-template-rows: repeat(16, 1fr);
+      gap: 8px 9px;
+      align-items: stretch;
+    }
+    .match {
+      position: relative;
+      min-width: 0;
+      display: flex;
+      align-items: stretch;
+    }
+    .match-inner {
+      width: 100%;
+      align-self: center;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 6px;
+      background: #fff;
+    }
+    .match.complete .match-inner { background: var(--ok); }
+    .match.needs-review .match-inner { background: var(--warn); }
+    .match.center .match-inner {
+      border: 2px solid var(--ink);
+      padding: 8px;
+    }
+    .match.final .match-inner {
+      box-shadow: 0 0 0 2px #fff inset;
+    }
+    .match-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .code {
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .team {
+      display: block;
+      width: 100%;
+      margin: 0 0 4px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 5px 6px;
+      min-height: 27px;
+      background: #fff;
+      color: var(--text);
+      text-align: left;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .team.empty {
+      color: #9a9a9a;
+      cursor: not-allowed;
+      background: #fafafa;
+    }
+    .team.selected {
+      border: 2px solid var(--ink);
+      padding: 4px 5px;
+      font-weight: 800;
+    }
+    .winner-label {
+      display: block;
+      margin-top: 4px;
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .winner {
+      margin-top: 2px;
+      width: 100%;
+      border: 1px solid var(--ink);
+      border-radius: 5px;
+      padding: 5px 6px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #fff;
+    }
+    .status {
+      min-height: 11px;
+      margin-top: 3px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .status.warn {
+      color: #8a5a00;
+      font-weight: 800;
+    }
+    .champion-strip {
+      margin-top: 12px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 10px;
+      align-items: center;
+      max-width: 620px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .champion-strip strong { font-size: 18px; }
+    .champion-strip input {
+      width: 100%;
+      border: 0;
+      border-bottom: 2px solid var(--ink);
+      padding: 6px;
+      font-size: 20px;
+      font-weight: 800;
+      background: #fff;
+    }
+    footer {
+      padding: 0 24px 16px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    @media (max-width: 900px) {
+      header, .controls, main, footer { padding-left: 14px; padding-right: 14px; }
+      .meta { grid-template-columns: 1fr; }
+      .bracket { min-width: 1420px; }
+    }
+
+    @media print {
+      :root {
+        --line: #bfbfbf;
+      }
+      html, body {
+        width: 287mm;
+        height: 200mm;
+        overflow: hidden;
+      }
+      body {
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .controls, .hint, footer {
+        display: none !important;
+      }
+      header {
+        padding: 0 0 2mm;
+        border-bottom: 0;
+      }
+      h1 {
+        font-size: 13pt;
+        margin: 0;
+        text-align: center;
+      }
+      .sub {
+        font-size: 7pt;
+        text-align: center;
+        margin-top: 1mm;
+      }
+      main {
+        padding: 0;
+      }
+      .meta {
+        grid-template-columns: 1fr 0.65fr 0.9fr 1fr;
+        gap: 2mm;
+        margin: 1.5mm 0 2mm;
+      }
+      .meta label {
+        font-size: 6.5pt;
+      }
+      .meta input {
+        margin-top: 0.5mm;
+        border-radius: 1.2mm;
+        padding: 1.1mm;
+        font-size: 7.5pt;
+        height: 6mm;
+      }
+      .sheet {
+        overflow: visible;
+      }
+      .bracket {
+        width: 287mm;
+        min-width: 0;
+        height: 159mm;
+        display: grid;
+        grid-template-columns: 1.08fr 0.95fr 0.83fr 0.72fr 1.05fr 0.72fr 0.83fr 0.95fr 1.08fr;
+        grid-template-rows: repeat(16, 1fr);
+        gap: 1.4mm 1.5mm;
+      }
+      .match-inner {
+        border-radius: 1.4mm;
+        padding: 1mm;
+      }
+      .match.center .match-inner {
+        border-width: 1.2pt;
+        padding: 1.1mm;
+      }
+      .match-top {
+        margin-bottom: 0.7mm;
+        font-size: 5.4pt;
+        line-height: 1;
+      }
+      .team {
+        margin-bottom: 0.6mm;
+        border-radius: 1mm;
+        padding: 0.75mm 0.9mm;
+        min-height: 4.5mm;
+        font-size: 5.9pt;
+        line-height: 1;
+      }
+      .team.selected {
+        border-width: 1pt;
+        padding: 0.55mm 0.7mm;
+      }
+      .winner-label {
+        margin-top: 0.5mm;
+        font-size: 5pt;
+        line-height: 1;
+      }
+      .winner {
+        margin-top: 0.4mm;
+        border-radius: 1mm;
+        padding: 0.7mm 0.9mm;
+        height: 4.6mm;
+        font-size: 6pt;
+        line-height: 1;
+      }
+      .status {
+        display: none;
+      }
+      .champion-strip {
+        margin-top: 2mm;
+        max-width: none;
+        width: 92mm;
+        padding: 1.5mm 2mm;
+        grid-template-columns: 22mm 1fr;
+        border-radius: 1.5mm;
+      }
+      .champion-strip strong {
+        font-size: 9pt;
+      }
+      .champion-strip input {
+        padding: 0.8mm;
+        font-size: 10pt;
+      }
+      @page {
+        size: A4 landscape;
+        margin: 5mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Quiniela automática — eliminatorias del Mundial 2026</h1>
+    <p class="sub">Cuadro horizontal de una página. Toca o escribe el ganador y avanza automáticamente.</p>
+  </header>
+
+  <div class="controls">
+    <button class="control" onclick="window.print()">Imprimir / guardar en PDF</button>
+    <button class="control" onclick="clearAll()">Borrar todo</button>
+  </div>
+
+  <main>
+    <section class="meta">
+      <label>Nombre
+        <input id="nombre" type="text" placeholder="Nombre" />
+      </label>
+      <label>Fecha
+        <input id="fecha" type="text" placeholder="Fecha" />
+      </label>
+      <label>Regla
+        <input id="regla" type="text" placeholder="Ej.: 1 punto por acierto" />
+      </label>
+      <label>Notas
+        <input id="notas" type="text" placeholder="Opcional" />
+      </label>
+    </section>
+
+    <p class="hint">
+      Puedes tocar un equipo o escribir el ganador. Si cambias una ronda anterior, se limpian automáticamente las elecciones posteriores que ya no encajan.
+    </p>
+
+    <section class="sheet">
+      <div class="bracket">
+        
+      <article class="match left" id="card-m32_01" data-match-id="m32_01"
+        style="grid-column:1; grid-row:1 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-01</span>
+            <span class="date">28/06</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-01">
+            <span class="team-label" id="teamA-m32_01">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-01">
+            <span class="team-label" id="teamB-m32_01">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_01" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_01"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m32_04" data-match-id="m32_04"
+        style="grid-column:1; grid-row:3 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-04</span>
+            <span class="date">30/06</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-04">
+            <span class="team-label" id="teamA-m32_04">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-04">
+            <span class="team-label" id="teamB-m32_04">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_04" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_04"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m32_03" data-match-id="m32_03"
+        style="grid-column:1; grid-row:5 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-03</span>
+            <span class="date">29/06</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-03">
+            <span class="team-label" id="teamA-m32_03">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-03">
+            <span class="team-label" id="teamB-m32_03">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_03" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_03"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m32_06" data-match-id="m32_06"
+        style="grid-column:1; grid-row:7 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-06</span>
+            <span class="date">30/06</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-06">
+            <span class="team-label" id="teamA-m32_06">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-06">
+            <span class="team-label" id="teamB-m32_06">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_06" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_06"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m32_12" data-match-id="m32_12"
+        style="grid-column:1; grid-row:9 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-12</span>
+            <span class="date">03/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-12">
+            <span class="team-label" id="teamA-m32_12">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-12">
+            <span class="team-label" id="teamB-m32_12">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_12" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_12"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m32_11" data-match-id="m32_11"
+        style="grid-column:1; grid-row:11 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-11</span>
+            <span class="date">02/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-11">
+            <span class="team-label" id="teamA-m32_11">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-11">
+            <span class="team-label" id="teamB-m32_11">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_11" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_11"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m32_10" data-match-id="m32_10"
+        style="grid-column:1; grid-row:13 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-10</span>
+            <span class="date">02/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-10">
+            <span class="team-label" id="teamA-m32_10">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-10">
+            <span class="team-label" id="teamB-m32_10">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_10" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_10"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m32_09" data-match-id="m32_09"
+        style="grid-column:1; grid-row:15 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-09</span>
+            <span class="date">01/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-09">
+            <span class="team-label" id="teamA-m32_09">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-09">
+            <span class="team-label" id="teamB-m32_09">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_09" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_09"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m16_01" data-match-id="m16_01"
+        style="grid-column:2; grid-row:1 / span 4;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">16-01</span>
+            <span class="date">04/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 16-01">
+            <span class="team-label" id="teamA-m16_01">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 16-01">
+            <span class="team-label" id="teamB-m16_01">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m16_01" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m16_01"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m16_02" data-match-id="m16_02"
+        style="grid-column:2; grid-row:5 / span 4;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">16-02</span>
+            <span class="date">04/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 16-02">
+            <span class="team-label" id="teamA-m16_02">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 16-02">
+            <span class="team-label" id="teamB-m16_02">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m16_02" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m16_02"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m16_05" data-match-id="m16_05"
+        style="grid-column:2; grid-row:9 / span 4;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">16-05</span>
+            <span class="date">06/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 16-05">
+            <span class="team-label" id="teamA-m16_05">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 16-05">
+            <span class="team-label" id="teamB-m16_05">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m16_05" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m16_05"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-m16_06" data-match-id="m16_06"
+        style="grid-column:2; grid-row:13 / span 4;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">16-06</span>
+            <span class="date">07/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 16-06">
+            <span class="team-label" id="teamA-m16_06">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 16-06">
+            <span class="team-label" id="teamB-m16_06">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m16_06" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m16_06"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-qf_01" data-match-id="qf_01"
+        style="grid-column:3; grid-row:1 / span 8;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">QF-01</span>
+            <span class="date">09/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en QF-01">
+            <span class="team-label" id="teamA-qf_01">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en QF-01">
+            <span class="team-label" id="teamB-qf_01">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-qf_01" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-qf_01"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-qf_02" data-match-id="qf_02"
+        style="grid-column:3; grid-row:9 / span 8;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">QF-02</span>
+            <span class="date">10/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en QF-02">
+            <span class="team-label" id="teamA-qf_02">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en QF-02">
+            <span class="team-label" id="teamB-qf_02">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-qf_02" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-qf_02"></div>
+        </div>
+      </article>
+    
+
+      <article class="match left" id="card-sf_01" data-match-id="sf_01"
+        style="grid-column:4; grid-row:1 / span 16;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">SF-01</span>
+            <span class="date">14/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en SF-01">
+            <span class="team-label" id="teamA-sf_01">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en SF-01">
+            <span class="team-label" id="teamB-sf_01">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-sf_01" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-sf_01"></div>
+        </div>
+      </article>
+    
+
+      <article class="match center final" id="card-final" data-match-id="final"
+        style="grid-column:5; grid-row:5 / span 5;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">FINAL</span>
+            <span class="date">19/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en Final">
+            <span class="team-label" id="teamA-final">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en Final">
+            <span class="team-label" id="teamB-final">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-final" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-final"></div>
+        </div>
+      </article>
+    
+
+      <article class="match center third" id="card-third" data-match-id="third"
+        style="grid-column:5; grid-row:11 / span 4;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">3.º</span>
+            <span class="date">18/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en Tercer puesto">
+            <span class="team-label" id="teamA-third">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en Tercer puesto">
+            <span class="team-label" id="teamB-third">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-third" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-third"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-sf_02" data-match-id="sf_02"
+        style="grid-column:6; grid-row:1 / span 16;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">SF-02</span>
+            <span class="date">15/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en SF-02">
+            <span class="team-label" id="teamA-sf_02">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en SF-02">
+            <span class="team-label" id="teamB-sf_02">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-sf_02" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-sf_02"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-qf_03" data-match-id="qf_03"
+        style="grid-column:7; grid-row:1 / span 8;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">QF-03</span>
+            <span class="date">11/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en QF-03">
+            <span class="team-label" id="teamA-qf_03">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en QF-03">
+            <span class="team-label" id="teamB-qf_03">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-qf_03" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-qf_03"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-qf_04" data-match-id="qf_04"
+        style="grid-column:7; grid-row:9 / span 8;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">QF-04</span>
+            <span class="date">12/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en QF-04">
+            <span class="team-label" id="teamA-qf_04">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en QF-04">
+            <span class="team-label" id="teamB-qf_04">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-qf_04" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-qf_04"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m16_03" data-match-id="m16_03"
+        style="grid-column:8; grid-row:1 / span 4;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">16-03</span>
+            <span class="date">05/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 16-03">
+            <span class="team-label" id="teamA-m16_03">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 16-03">
+            <span class="team-label" id="teamB-m16_03">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m16_03" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m16_03"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m16_04" data-match-id="m16_04"
+        style="grid-column:8; grid-row:5 / span 4;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">16-04</span>
+            <span class="date">06/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 16-04">
+            <span class="team-label" id="teamA-m16_04">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 16-04">
+            <span class="team-label" id="teamB-m16_04">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m16_04" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m16_04"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m16_07" data-match-id="m16_07"
+        style="grid-column:8; grid-row:9 / span 4;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">16-07</span>
+            <span class="date">07/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 16-07">
+            <span class="team-label" id="teamA-m16_07">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 16-07">
+            <span class="team-label" id="teamB-m16_07">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m16_07" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m16_07"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m16_08" data-match-id="m16_08"
+        style="grid-column:8; grid-row:13 / span 4;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">16-08</span>
+            <span class="date">07/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 16-08">
+            <span class="team-label" id="teamA-m16_08">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 16-08">
+            <span class="team-label" id="teamB-m16_08">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m16_08" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m16_08"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m32_02" data-match-id="m32_02"
+        style="grid-column:9; grid-row:1 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-02</span>
+            <span class="date">29/06</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-02">
+            <span class="team-label" id="teamA-m32_02">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-02">
+            <span class="team-label" id="teamB-m32_02">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_02" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_02"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m32_05" data-match-id="m32_05"
+        style="grid-column:9; grid-row:3 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-05</span>
+            <span class="date">30/06</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-05">
+            <span class="team-label" id="teamA-m32_05">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-05">
+            <span class="team-label" id="teamB-m32_05">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_05" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_05"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m32_07" data-match-id="m32_07"
+        style="grid-column:9; grid-row:5 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-07</span>
+            <span class="date">01/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-07">
+            <span class="team-label" id="teamA-m32_07">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-07">
+            <span class="team-label" id="teamB-m32_07">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_07" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_07"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m32_08" data-match-id="m32_08"
+        style="grid-column:9; grid-row:7 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-08</span>
+            <span class="date">01/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-08">
+            <span class="team-label" id="teamA-m32_08">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-08">
+            <span class="team-label" id="teamB-m32_08">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_08" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_08"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m32_15" data-match-id="m32_15"
+        style="grid-column:9; grid-row:9 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-15</span>
+            <span class="date">03/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-15">
+            <span class="team-label" id="teamA-m32_15">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-15">
+            <span class="team-label" id="teamB-m32_15">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_15" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_15"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m32_14" data-match-id="m32_14"
+        style="grid-column:9; grid-row:11 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-14</span>
+            <span class="date">03/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-14">
+            <span class="team-label" id="teamA-m32_14">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-14">
+            <span class="team-label" id="teamB-m32_14">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_14" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_14"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m32_13" data-match-id="m32_13"
+        style="grid-column:9; grid-row:13 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-13</span>
+            <span class="date">03/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-13">
+            <span class="team-label" id="teamA-m32_13">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-13">
+            <span class="team-label" id="teamB-m32_13">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_13" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_13"></div>
+        </div>
+      </article>
+    
+
+      <article class="match right" id="card-m32_16" data-match-id="m32_16"
+        style="grid-column:9; grid-row:15 / span 2;">
+        <div class="match-inner">
+          <div class="match-top">
+            <span class="code">32-16</span>
+            <span class="date">04/07</span>
+          </div>
+          <button class="team team-a" type="button" data-pick="a" aria-label="Elegir equipo A en 32-16">
+            <span class="team-label" id="teamA-m32_16">—</span>
+          </button>
+          <button class="team team-b" type="button" data-pick="b" aria-label="Elegir equipo B en 32-16">
+            <span class="team-label" id="teamB-m32_16">—</span>
+          </button>
+          <label class="winner-label">
+            Ganador
+            <input id="winner-m32_16" class="winner" type="text" placeholder="..." autocomplete="off" />
+          </label>
+          <div class="status" id="status-m32_16"></div>
+        </div>
+      </article>
+    
+      </div>
+    </section>
+
+    <section class="champion-strip">
+      <strong>Campeón</strong>
+      <input id="campeon" type="text" placeholder="Se rellena con la final" readonly />
+    </section>
+  </main>
+
+  <footer>
+    Archivo local. No envía datos ni carga publicidad.
+  </footer>
+
+  <script>
+    const MATCHES = [{"id": "m32_01", "title": "32-01", "date": "28/06", "a": {"type": "fixed", "value": "Sudáfrica"}, "b": {"type": "fixed", "value": "Canadá"}, "col": 1, "row": 1, "span": 2, "side": "left"}, {"id": "m32_02", "title": "32-02", "date": "29/06", "a": {"type": "fixed", "value": "Brasil"}, "b": {"type": "fixed", "value": "Japón"}, "col": 9, "row": 1, "span": 2, "side": "right"}, {"id": "m32_03", "title": "32-03", "date": "29/06", "a": {"type": "fixed", "value": "Alemania"}, "b": {"type": "fixed", "value": "Paraguay"}, "col": 1, "row": 5, "span": 2, "side": "left"}, {"id": "m32_04", "title": "32-04", "date": "30/06", "a": {"type": "fixed", "value": "Países Bajos"}, "b": {"type": "fixed", "value": "Marruecos"}, "col": 1, "row": 3, "span": 2, "side": "left"}, {"id": "m32_05", "title": "32-05", "date": "30/06", "a": {"type": "fixed", "value": "Costa de Marfil"}, "b": {"type": "fixed", "value": "Noruega"}, "col": 9, "row": 3, "span": 2, "side": "right"}, {"id": "m32_06", "title": "32-06", "date": "30/06", "a": {"type": "fixed", "value": "Francia"}, "b": {"type": "fixed", "value": "Suecia"}, "col": 1, "row": 7, "span": 2, "side": "left"}, {"id": "m32_07", "title": "32-07", "date": "01/07", "a": {"type": "fixed", "value": "México"}, "b": {"type": "fixed", "value": "Ecuador"}, "col": 9, "row": 5, "span": 2, "side": "right"}, {"id": "m32_08", "title": "32-08", "date": "01/07", "a": {"type": "fixed", "value": "Inglaterra"}, "b": {"type": "fixed", "value": "RD Congo"}, "col": 9, "row": 7, "span": 2, "side": "right"}, {"id": "m32_09", "title": "32-09", "date": "01/07", "a": {"type": "fixed", "value": "Bélgica"}, "b": {"type": "fixed", "value": "Senegal"}, "col": 1, "row": 15, "span": 2, "side": "left"}, {"id": "m32_10", "title": "32-10", "date": "02/07", "a": {"type": "fixed", "value": "Estados Unidos"}, "b": {"type": "fixed", "value": "Bosnia y Herzegovina"}, "col": 1, "row": 13, "span": 2, "side": "left"}, {"id": "m32_11", "title": "32-11", "date": "02/07", "a": {"type": "fixed", "value": "España"}, "b": {"type": "fixed", "value": "Austria"}, "col": 1, "row": 11, "span": 2, "side": "left"}, {"id": "m32_12", "title": "32-12", "date": "03/07", "a": {"type": "fixed", "value": "Portugal"}, "b": {"type": "fixed", "value": "Croacia"}, "col": 1, "row": 9, "span": 2, "side": "left"}, {"id": "m32_13", "title": "32-13", "date": "03/07", "a": {"type": "fixed", "value": "Suiza"}, "b": {"type": "fixed", "value": "Argelia"}, "col": 9, "row": 13, "span": 2, "side": "right"}, {"id": "m32_14", "title": "32-14", "date": "03/07", "a": {"type": "fixed", "value": "Australia"}, "b": {"type": "fixed", "value": "Egipto"}, "col": 9, "row": 11, "span": 2, "side": "right"}, {"id": "m32_15", "title": "32-15", "date": "03/07", "a": {"type": "fixed", "value": "Argentina"}, "b": {"type": "fixed", "value": "Cabo Verde"}, "col": 9, "row": 9, "span": 2, "side": "right"}, {"id": "m32_16", "title": "32-16", "date": "04/07", "a": {"type": "fixed", "value": "Colombia"}, "b": {"type": "fixed", "value": "Ghana"}, "col": 9, "row": 15, "span": 2, "side": "right"}, {"id": "m16_01", "title": "16-01", "date": "04/07", "a": {"type": "winner", "match": "m32_01"}, "b": {"type": "winner", "match": "m32_04"}, "col": 2, "row": 1, "span": 4, "side": "left"}, {"id": "m16_02", "title": "16-02", "date": "04/07", "a": {"type": "winner", "match": "m32_03"}, "b": {"type": "winner", "match": "m32_06"}, "col": 2, "row": 5, "span": 4, "side": "left"}, {"id": "m16_03", "title": "16-03", "date": "05/07", "a": {"type": "winner", "match": "m32_02"}, "b": {"type": "winner", "match": "m32_05"}, "col": 8, "row": 1, "span": 4, "side": "right"}, {"id": "m16_04", "title": "16-04", "date": "06/07", "a": {"type": "winner", "match": "m32_07"}, "b": {"type": "winner", "match": "m32_08"}, "col": 8, "row": 5, "span": 4, "side": "right"}, {"id": "m16_05", "title": "16-05", "date": "06/07", "a": {"type": "winner", "match": "m32_12"}, "b": {"type": "winner", "match": "m32_11"}, "col": 2, "row": 9, "span": 4, "side": "left"}, {"id": "m16_06", "title": "16-06", "date": "07/07", "a": {"type": "winner", "match": "m32_10"}, "b": {"type": "winner", "match": "m32_09"}, "col": 2, "row": 13, "span": 4, "side": "left"}, {"id": "m16_07", "title": "16-07", "date": "07/07", "a": {"type": "winner", "match": "m32_15"}, "b": {"type": "winner", "match": "m32_14"}, "col": 8, "row": 9, "span": 4, "side": "right"}, {"id": "m16_08", "title": "16-08", "date": "07/07", "a": {"type": "winner", "match": "m32_13"}, "b": {"type": "winner", "match": "m32_16"}, "col": 8, "row": 13, "span": 4, "side": "right"}, {"id": "qf_01", "title": "QF-01", "date": "09/07", "a": {"type": "winner", "match": "m16_01"}, "b": {"type": "winner", "match": "m16_02"}, "col": 3, "row": 1, "span": 8, "side": "left"}, {"id": "qf_02", "title": "QF-02", "date": "10/07", "a": {"type": "winner", "match": "m16_05"}, "b": {"type": "winner", "match": "m16_06"}, "col": 3, "row": 9, "span": 8, "side": "left"}, {"id": "qf_03", "title": "QF-03", "date": "11/07", "a": {"type": "winner", "match": "m16_03"}, "b": {"type": "winner", "match": "m16_04"}, "col": 7, "row": 1, "span": 8, "side": "right"}, {"id": "qf_04", "title": "QF-04", "date": "12/07", "a": {"type": "winner", "match": "m16_07"}, "b": {"type": "winner", "match": "m16_08"}, "col": 7, "row": 9, "span": 8, "side": "right"}, {"id": "sf_01", "title": "SF-01", "date": "14/07", "a": {"type": "winner", "match": "qf_01"}, "b": {"type": "winner", "match": "qf_02"}, "col": 4, "row": 1, "span": 16, "side": "left"}, {"id": "sf_02", "title": "SF-02", "date": "15/07", "a": {"type": "winner", "match": "qf_03"}, "b": {"type": "winner", "match": "qf_04"}, "col": 6, "row": 1, "span": 16, "side": "right"}, {"id": "third", "title": "3.º", "date": "18/07", "a": {"type": "loser", "match": "sf_01"}, "b": {"type": "loser", "match": "sf_02"}, "col": 5, "row": 11, "span": 4, "side": "center third"}, {"id": "final", "title": "FINAL", "date": "19/07", "a": {"type": "winner", "match": "sf_01"}, "b": {"type": "winner", "match": "sf_02"}, "col": 5, "row": 5, "span": 5, "side": "center final"}];
+    const MATCH_BY_ID = Object.fromEntries(MATCHES.map(m => [m.id, m]));
+    const prefix = "quiniela_print_auto_mundial_2026_";
+
+    function normalize(value) {
+      return (value || "")
+        .trim()
+        .toLocaleLowerCase("es")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ");
+    }
+
+    function getInput(id) {
+      return document.getElementById("winner-" + id);
+    }
+
+    function savedWinner(id) {
+      const input = getInput(id);
+      return input ? input.value.trim() : "";
+    }
+
+    function resolveSlot(slot) {
+      if (slot.type === "fixed") return slot.value;
+      const sourceWinner = savedWinner(slot.match);
+      if (!sourceWinner) return "";
+      const sourceMatch = MATCH_BY_ID[slot.match];
+
+      if (slot.type === "winner") return sourceWinner;
+
+      if (slot.type === "loser") {
+        const a = resolveSlot(sourceMatch.a);
+        const b = resolveSlot(sourceMatch.b);
+        const w = normalize(sourceWinner);
+        if (w && normalize(a) === w) return b || "";
+        if (w && normalize(b) === w) return a || "";
+        return "";
+      }
+      return "";
+    }
+
+    function participants(id) {
+      const match = MATCH_BY_ID[id];
+      return [resolveSlot(match.a), resolveSlot(match.b)];
+    }
+
+    function winnerFits(id) {
+      const value = savedWinner(id);
+      if (!value) return true;
+      const [a, b] = participants(id).map(normalize);
+      const v = normalize(value);
+      return Boolean(v && (v === a || v === b));
+    }
+
+    function storeField(field) {
+      if (!field || !field.id) return;
+      localStorage.setItem(prefix + field.id, field.value);
+    }
+
+    function setWinner(id, value) {
+      const input = getInput(id);
+      if (!input) return;
+      input.value = value || "";
+      storeField(input);
+      updateAll();
+    }
+
+    function updateAll() {
+      let changed = false;
+
+      for (const match of MATCHES) {
+        const [a, b] = participants(match.id);
+        const card = document.getElementById("card-" + match.id);
+        const input = getInput(match.id);
+        const aEl = document.getElementById("teamA-" + match.id);
+        const bEl = document.getElementById("teamB-" + match.id);
+        const status = document.getElementById("status-" + match.id);
+        const buttons = card.querySelectorAll(".team");
+
+        aEl.textContent = a || "Pendiente";
+        bEl.textContent = b || "Pendiente";
+        buttons[0].classList.toggle("empty", !a);
+        buttons[1].classList.toggle("empty", !b);
+        buttons[0].disabled = !a;
+        buttons[1].disabled = !b;
+
+        const w = input.value.trim();
+        const nw = normalize(w);
+        buttons[0].classList.toggle("selected", Boolean(w && normalize(a) === nw));
+        buttons[1].classList.toggle("selected", Boolean(w && normalize(b) === nw));
+
+        const hasParticipants = Boolean(a && b);
+        const fits = winnerFits(match.id);
+
+        if (w && !fits) {
+          input.value = "";
+          localStorage.removeItem(prefix + input.id);
+          changed = true;
+        }
+
+        const finalW = input.value.trim();
+        const finalFits = winnerFits(match.id);
+        card.classList.toggle("complete", Boolean(finalW && finalFits && hasParticipants));
+        card.classList.toggle("needs-review", Boolean(finalW && !finalFits));
+
+        if (!hasParticipants && !finalW) {
+          status.textContent = "Pendiente";
+          status.className = "status";
+        } else if (finalW && finalFits) {
+          status.textContent = "Avanza";
+          status.className = "status";
+        } else if (w && !fits) {
+          status.textContent = "Limpiado";
+          status.className = "status warn";
+        } else {
+          status.textContent = "";
+          status.className = "status";
+        }
+      }
+
+      if (changed) {
+        // One more pass ensures all later dependencies reflect any cleanup.
+        for (const match of MATCHES) {
+          const [a, b] = participants(match.id);
+          const aEl = document.getElementById("teamA-" + match.id);
+          const bEl = document.getElementById("teamB-" + match.id);
+          if (aEl) aEl.textContent = a || "Pendiente";
+          if (bEl) bEl.textContent = b || "Pendiente";
+        }
+      }
+
+      const champion = document.getElementById("campeon");
+      champion.value = savedWinner("final") || "";
+      localStorage.setItem(prefix + "campeon", champion.value);
+    }
+
+    function clearAll() {
+      if (!confirm("¿Borrar todos los datos escritos?")) return;
+      document.querySelectorAll("input").forEach(field => {
+        field.value = "";
+        localStorage.removeItem(prefix + field.id);
+      });
+      updateAll();
+    }
+
+    document.querySelectorAll(".winner").forEach(input => {
+      const saved = localStorage.getItem(prefix + input.id);
+      if (saved !== null) input.value = saved;
+      input.addEventListener("input", () => {
+        storeField(input);
+        updateAll();
+      });
+    });
+
+    ["nombre", "fecha", "regla", "notas"].forEach(id => {
+      const field = document.getElementById(id);
+      const saved = localStorage.getItem(prefix + id);
+      if (saved !== null) field.value = saved;
+      field.addEventListener("input", () => storeField(field));
+    });
+
+    document.querySelectorAll(".match").forEach(card => {
+      const id = card.dataset.matchId;
+      card.querySelectorAll(".team").forEach(button => {
+        button.addEventListener("click", () => {
+          const [a, b] = participants(id);
+          const chosen = button.dataset.pick === "a" ? a : b;
+          if (chosen) setWinner(id, chosen);
+        });
+      });
+    });
+
+    updateAll();
+  </script>
+</body>
+</html>
